@@ -23,7 +23,7 @@ struct OperationContext: Codable, Equatable {
     }
     init(receipt: InstallReceipt, line: SIMLine?, active: SIMLine? = nil) {
         simKey = Self.key(deviceHash: receipt.deviceHash, selectorHash: receipt.selectorHash)
-        simLabel = line?.maskedIdentity ?? "SIM предыдущей операции"
+        simLabel = line?.maskedIdentity ?? "上一操作的SIM"
         previousID = receipt.previousID; previousVersion = receipt.previousVersion
         targetID = receipt.targetID; targetVersion = receipt.targetVersion
         activeID = active?.bundleID; activeVersion = active?.version

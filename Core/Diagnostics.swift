@@ -7,23 +7,23 @@ enum DiagnosticMetric: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .imsServices: return "Службы IMS"
-        case .registration: return "Регистрация в сети"
-        case .network: return "Радиосеть"
-        case .roaming: return "Роуминг"
-        case .imsVoice: return "Регистрация голоса в IMS"
-        case .imsWiFi: return "Регистрация IMS через Wi-Fi"
-        case .volteCapability: return "Поддержка VoLTE"
-        case .vowifiCapability: return "Поддержка VoWiFi"
-        case .vonrCapability: return "Поддержка VoNR"
-        case .saSetting: return "Настройка 5G SA"
+        case .imsServices: return "IMS 服务"
+        case .registration: return "网络注册"
+        case .network: return "无线网络"
+        case .roaming: return "漫游"
+        case .imsVoice: return "IMS语音注册"
+        case .imsWiFi: return "通过 Wi-Fi 注册 IMS"
+        case .volteCapability: return "支持 VoLTE"
+        case .vowifiCapability: return "VoWiFi 支持"
+        case .vonrCapability: return "支持 VoNR"
+        case .saSetting: return "5G SA 设置"
         case .rsrp: return "RSRP"
         case .sinr: return "SINR"
-        case .epdg: return "Адрес ePDG"
-        case .ikeState: return "Туннель IKE"
-        case .ikeError: return "Последняя ошибка IKE"
-        case .callNetwork: return "Сеть в SIP-ответе"
-        case .sdpCodec: return "Кодек в SDP-ответе"
+        case .epdg: return "ePDG 地址"
+        case .ikeState: return "IKE隧道"
+        case .ikeError: return "最近的 IKE 错误"
+        case .callNetwork: return "SIP响应中的网络"
+        case .sdpCodec: return "SDP 应答中的编解码器"
         }
     }
 }
@@ -78,12 +78,12 @@ final class DiagnosticParser {
         let slot = Self.slot(message: message, category: category)
         var result: [DiagnosticReading] = []
         func emit(_ metric: DiagnosticMetric, _ value: String) { result.append(DiagnosticReading(slot: slot, metric: metric, value: value, date: date)) }
-        func flag(_ value: String) -> String { ["true", "ktrue"].contains(value.lowercased()) ? "Да" : "Нет" }
+        func flag(_ value: String) -> String { ["true", "ktrue"].contains(value.lowercased()) ? "是" : "否" }
         if let g = Self.groups(#"(?i)IMS Voice registered\s*:\s*(true|false|kTrue|kFalse)\b"#, message) { emit(.imsVoice, flag(g[0])) }
         if let g = Self.groups(#"(?i)IMS registered\s*:\s*(true|false|kTrue|kFalse)\b"#, message) {
-            if flag(g[0]) == "Нет" { emit(.imsWiFi, "Нет регистрации IMS") }
+            if flag(g[0]) == "否" { emit(.imsWiFi, "IMS 未注册") }
             else if let wifi = Self.groups(#"(?i)IMS registered\s*:\s*(?:true|kTrue)\s*,\s*Over Wifi\s*:\s*(true|false|kTrue|kFalse)\b"#, message) {
-                emit(.imsWiFi, flag(wifi[0]) == "Да" ? "Зарегистрирован через Wi-Fi" : "IMS зарегистрирован, не через Wi-Fi")
+                emit(.imsWiFi, flag(wifi[0]) == "是" ? "已通过Wi-Fi注册" : "IMS已注册，非经Wi-Fi")
             }
         }
         for (name, metric) in [("VoLTE", DiagnosticMetric.volteCapability), ("VoNR", .vonrCapability), ("VoWiFi", .vowifiCapability)] {
@@ -93,29 +93,29 @@ final class DiagnosticParser {
             emit(.imsServices, g[0] + " · " + g[1])
         }
         if let g = Self.groups(#"Registration status is (kRegisteredHome|kRegisteredRoaming|kNotRegistered|kRegistrationDenied|kSearching)\b"#, message) {
-            let labels = ["kRegisteredHome": "Домашняя сеть", "kRegisteredRoaming": "В роуминге", "kNotRegistered": "Не зарегистрирован", "kRegistrationDenied": "Отказ сети", "kSearching": "Поиск сети"]
+            let labels = ["kRegisteredHome": "本地网络", "kRegisteredRoaming": "漫游中", "kNotRegistered": "未注册", "kRegistrationDenied": "网络拒绝", "kSearching": "搜索网络"]
             emit(.registration, labels[g[0]]!)
         }
         if let g = Self.groups(#"(?:current RAT \(|RAT remains at |current RAT set to )(kRatGSM|kRatUMTS|kRatLTE|kRatNR)\b"#, message) {
             emit(.network, ["kRatGSM": "2G · GSM", "kRatUMTS": "3G · UMTS", "kRatLTE": "4G · LTE", "kRatNR": "5G · NR"][g[0]]!)
         }
-        if let g = Self.groups(#"Is device roaming: (kRoaming|kNotRoaming)\b"#, message) { emit(.roaming, g[0] == "kRoaming" ? "Да" : "Нет") }
-        if let g = Self.groups(#"5G Standalone (enabled|disabled)\b"#, message) { emit(.saSetting, g[0] == "enabled" ? "Включена в настройках" : "Выключена") }
+        if let g = Self.groups(#"Is device roaming: (kRoaming|kNotRoaming)\b"#, message) { emit(.roaming, g[0] == "kRoaming" ? "是" : "否") }
+        if let g = Self.groups(#"5G Standalone (enabled|disabled)\b"#, message) { emit(.saSetting, g[0] == "enabled" ? "设置中已开启" : "已关闭") }
         if let g = Self.groups(#"\bRsrp\s*=\s*\{y\s*=\s*(-?\d+(?:\.\d+)?)\s*:"#, message), let value = Double(g[0]), (-160 ... -20).contains(value) {
-            emit(.rsrp, String(format: "%.0f дБм", value))
+            emit(.rsrp, String(format: "%.0f dBm", value))
         }
         if let g = Self.groups(#"\bSinr\s*=\s*\{y\s*=\s*(-?\d+(?:\.\d+)?)(?=\s*[:}])"#, message), let value = Double(g[0]), (-40 ... 60).contains(value) {
-            emit(.sinr, String(format: "%.1f дБ", value))
+            emit(.sinr, String(format: "%.1f dB", value))
         }
         if let g = Self.groups(#"<NEIKEv2Transport> UDP(?: NAT-T)? \S+ -> (\S+):(?:500|4500)\b"#, message) {
             let address = g[0].trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
             var v4 = in_addr(), v6 = in6_addr()
             if inet_pton(AF_INET, address, &v4) == 1 || inet_pton(AF_INET6, address, &v6) == 1 {
-                emit(.epdg, address + (["0.0.0.0", "::", "::1"].contains(address) || address.hasPrefix("127.") ? " · локальный/пустой адрес" : ""))
+                emit(.epdg, address + (["0.0.0.0", "::", "::1"].contains(address) || address.hasPrefix("127.") ? "· 本地/空地址" : ""))
             }
         }
         if let g = Self.groups(#"IKEv2IKESA\[[^\]]*\] state (Invalid|Connecting|Authenticating|Established|Rekeying|Disconnected|Deleting|Dead) -> (Invalid|Connecting|Authenticating|Established|Rekeying|Disconnected|Deleting|Dead)\b"#, message) { emit(.ikeState, g[0] + " → " + g[1]) }
-        if let g = Self.groups(#"NEIKEv2ErrorDomain Code=(\d{1,5})\b"#, message) { emit(.ikeError, "Код " + g[0]) }
+        if let g = Self.groups(#"NEIKEv2ErrorDomain Code=(\d{1,5})\b"#, message) { emit(.ikeError, "代码 " + g[0]) }
         result += parseSIP(category: category, message: message, slot: slot, date: date)
         return result
     }

@@ -15,7 +15,7 @@ struct SIMLine: Identifiable, Equatable {
     var mcc: String = ""
     var mnc: String = ""
     var selector: String? { try? SIMIdentity.selector(imsi: imsi, iccid: iccid) }
-    var maskedIdentity: String { iccid.isEmpty ? "Идентификатор недоступен" : "SIM •••• " + iccid.suffix(4) }
+    var maskedIdentity: String { iccid.isEmpty ? "标识符不可用" : "SIM •••• " + iccid.suffix(4) }
 }
 
 enum SIMIdentity {
@@ -31,7 +31,7 @@ enum SIMIdentity {
         let iccid = normalizeICCID(iccid)
         guard (14...16).contains(imsi.count), (18...22).contains(iccid.count),
               (imsi + iccid).allSatisfy({ $0.isASCII && $0.isNumber }) else {
-            throw CarrierError.message("iPhone не предоставил однозначные IMSI и ICCID этой SIM. Установка недоступна.")
+            throw CarrierError.message("iPhone 未提供此 SIM 明确的 IMSI 和 ICCID。无法安装。")
         }
         return "\(imsi)_ID-\(iccid)_ID-.bundle"
     }
@@ -73,19 +73,19 @@ struct DeviceSnapshot {
                 else { imsi = ""; iccid = "" }
             }
             return SIMLine(id: slot.isEmpty ? "line-\(index)" : slot,
-                           name: text(row, "CFBundleName").isEmpty ? "Линия \(index + 1)" : text(row, "CFBundleName"),
+                           name: text(row, "CFBundleName").isEmpty ? "线路 \(index + 1)" : text(row, "CFBundleName"),
                            imsi: imsi, iccid: iccid,
                            bundleID: text(row, "CFBundleIdentifier"), version: text(row, "CFBundleVersion"),
                            mcc: text(row, "MCC"), mnc: text(row, "MNC"))
         }
-        guard Set(lines.map(\.id)).count == lines.count else { throw CarrierError.message("iPhone вернул неоднозначные номера SIM-слотов.") }
+        guard Set(lines.map(\.id)).count == lines.count else { throw CarrierError.message("iPhone返回的SIM卡槽编号不明确。") }
         let selectors = lines.compactMap(\.selector)
         lines = lines.map { line in
             guard let selector = line.selector, selectors.filter({ $0 == selector }).count > 1 else { return line }
             return SIMLine(id: line.id, name: line.name, imsi: "", iccid: "", bundleID: line.bundleID, version: line.version, mcc: line.mcc, mnc: line.mnc)
         }
         let product = text(values, "ProductType"), hardware = text(values, "HardwareModel"), udid = text(values, "UniqueDeviceID")
-        guard !product.isEmpty, !hardware.isEmpty, !udid.isEmpty else { throw CarrierError.message("Неполный ответ устройства.") }
+        guard !product.isEmpty, !hardware.isEmpty, !udid.isEmpty else { throw CarrierError.message("设备响应不完整.") }
         return DeviceSnapshot(product: product, hardware: hardware, version: text(values, "ProductVersion"),
                               build: text(values, "BuildVersion"), udid: udid, lines: lines)
     }

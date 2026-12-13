@@ -86,7 +86,7 @@ final class CatalogDownload: NSObject, URLSessionDownloadDelegate, @unchecked Se
         validating = true
         lock.unlock()
         guard let response = downloadTask.response as? HTTPURLResponse, (response.statusCode == 200 || (resuming && response.statusCode == 206)) else {
-            acceptanceError = CarrierError.message("Сервер не предоставил пакеты. Повторите загрузку позже."); return
+            acceptanceError = CarrierError.message("服务器未提供安装包。请稍后重试下载。"); return
         }
         progress(DownloadProgress(received: max(0, downloadTask.countOfBytesReceived), phase: .validating))
         do { try accept(location); accepted = true } catch { acceptanceError = error }
@@ -113,6 +113,6 @@ final class CatalogDownload: NSObject, URLSessionDownloadDelegate, @unchecked Se
         if wasCancelled { completion(.failure(CancellationError())) }
         else if let failure { completion(.failure(failure)) }
         else if accepted { completion(.success(())) }
-        else { completion(.failure(CarrierError.message("Загрузка не завершена. Повторите попытку."))) }
+        else { completion(.failure(CarrierError.message("下载未完成。请重试。"))) }
     }
 }

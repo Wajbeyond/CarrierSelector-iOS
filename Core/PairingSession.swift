@@ -39,7 +39,7 @@ final class PairingSession {
     func commit(_ save: () throws -> Void) throws {
         lock.lock(); defer { lock.unlock() }
         if cancelled { throw CancellationError() }
-        guard !committed else { throw CarrierError.message("Pairing уже сохранён.") }
+        guard !committed else { throw CarrierError.message("Pairing已保存。") }
         try save()
         committed = true
     }

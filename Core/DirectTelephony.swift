@@ -5,13 +5,13 @@ enum DirectTelephonyMetric: String, CaseIterable {
     case context, imsVoice, imsSMS, imsConnection, attached, nrSA, nrNSA
     var title: String {
         switch self {
-        case .context: return "Доступ к данным"
-        case .imsVoice: return "Голос в IMS"
-        case .imsSMS: return "SMS в IMS"
-        case .imsConnection: return "Соединение IMS"
-        case .attached: return "Регистрация для передачи данных"
-        case .nrSA: return "Передача данных 5G SA"
-        case .nrNSA: return "Передача данных 5G NSA"
+        case .context: return "数据访问"
+        case .imsVoice: return "IMS 语音"
+        case .imsSMS: return "IMS 短信"
+        case .imsConnection: return "IMS 连接"
+        case .attached: return "数据传输注册"
+        case .nrSA: return "5G SA 数据传输"
+        case .nrNSA: return "5G NSA 数据传输"
         }
     }
 }
@@ -29,18 +29,18 @@ struct DirectTelephonyReading: Identifiable {
     var text: String {
         guard status == .value, let value else {
             switch status {
-            case .error: return code.map { "Ошибка \($0)" } ?? "Ошибка запроса"
-            case .unsupported: return "Недоступно в этой версии iOS"
-            case .empty: return "Нет данных"
-            case .signature, .invalid: return "Неизвестный формат ответа"
-            case .exception: return "Не удалось выполнить запрос"
-            case .value: return "Нет данных"
+            case .error: return code.map { "错误 \($0)" } ?? "请求错误"
+            case .unsupported: return "此 iOS 版本不可用"
+            case .empty: return "无数据"
+            case .signature, .invalid: return "未知响应格式"
+            case .exception: return "请求执行失败"
+            case .value: return "无数据"
             }
         }
         switch metric {
-        case .imsVoice, .imsSMS, .attached: return value ? "Зарегистрирован" : "Не зарегистрирован"
-        case .imsConnection: return value ? "Есть" : "Не обнаружено"
-        default: return value ? "Да" : "Нет"
+        case .imsVoice, .imsSMS, .attached: return value ? "已注册" : "未注册"
+        case .imsConnection: return value ? "有" : "未检测到"
+        default: return value ? "是" : "否"
         }
     }
     var reportLine: String {
