@@ -32,7 +32,7 @@ extension TestRunner {
         check(ambiguous.rows.first?.current == .ambiguous && !ambiguous.rows[0].changed, "conflicting variants cannot claim a change")
         let peer = CarrierProfile(path: "peer", name: "Current", identifier: line.bundleID, version: line.version, supported: [], overrides: [["D83"]])
         check(compare([current, peer], [current.path: [old], target.path: [new]]).rows[0].current == .unknown, "missing equally ranked package must not be dropped")
-        check(ComparedValue.consensus([nil, "Да"]) == .unknown, "partial variant data stays unknown")
+        check(ComparedValue.consensus([nil, "是"]) == .unknown, "partial variant data stays unknown")
         check(ComparedValue.consensus([]) == .unknown, "no variants stays unknown")
 
         var draft = InstallationDraft(profilePath: target.path, profileIdentifier: target.identifier, profileVersion: target.version)

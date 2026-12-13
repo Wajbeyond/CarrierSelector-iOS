@@ -5,13 +5,13 @@ enum RussianOperator: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .all: return "Все операторы РФ"
+        case .all: return "俄罗斯全部运营商"
         case .mts: return "МТС"
         case .megafon: return "МегаФон"
         case .beeline: return "Билайн"
         case .t2: return "T2 / Tele2"
         case .yota: return "Yota"
-        case .other: return "Другие / виртуальные"
+        case .other: return "其他 / 虚拟"
         }
     }
 }
@@ -79,41 +79,41 @@ struct ProfileCapabilities: Decodable {
     }
     var blockers: [String] {
         var result: [String] = []
-        if wifiWithoutEntitlement == false { result.append("Пакет требует подтверждения VoWiFi сервером оператора-донора.") }
+        if wifiWithoutEntitlement == false { result.append("该安装包需要供方运营商服务器确认 VoWiFi。") }
         if let epdg, !epdg.isEmpty, !epdg.contains("$") {
-            result.append("Адрес ePDG закреплён за оператором-донором; обычная установка не заменяет его.")
+            result.append("ePDG地址绑定于供体运营商；普通安装不会替换它。")
         }
         if registration.contains(where: { $0.range(of: "^(\\+|00|011)[0-9]{7,}$", options: .regularExpression) == nil }) {
-            result.append("В пакете есть местный номер активации iMessage/FaceTime другой страны.")
+            result.append("该安装包包含其他国家的 iMessage/FaceTime 本地激活号码。")
         }
         return result
     }
     var rows: [CapabilityRow] {
-        func flag(_ value: Bool?) -> String { value.map { $0 ? "Да" : "Нет" } ?? "Не указано" }
-        func string(_ value: String?) -> String { value.flatMap { $0.isEmpty ? nil : $0 } ?? "Не указано" }
+        func flag(_ value: Bool?) -> String { value.map { $0 ? "是" : "否" } ?? "未注明" }
+        func string(_ value: String?) -> String { value.flatMap { $0.isEmpty ? nil : $0 } ?? "未注明" }
         let priority: String
         switch wifiPriority {
         case "wifi": priority = "Wi-Fi"
-        case "ims": priority = "IMS (значение пакета)"
-        case "cellular": priority = "Сотовая сеть"
+        case "ims": priority = "IMS (安装包值)"
+        case "cellular": priority = "蜂窝网络"
         default: priority = string(wifiPriority)
         }
         return [
-            CapabilityRow(id: "ims", title: "Поддержка IMS", value: flag(ims)),
-            CapabilityRow(id: "volte", title: "VoLTE по умолчанию", value: flag(volte)),
-            CapabilityRow(id: "volteSwitch", title: "Переключатель VoLTE", value: flag(volteSwitch)),
-            CapabilityRow(id: "wifi", title: "VoWiFi без подтверждения донора", value: flag(wifiWithoutEntitlement)),
-            CapabilityRow(id: "priority", title: "Приоритет звонков дома", value: priority),
-            CapabilityRow(id: "roaming", title: "VoWiFi в роуминге", value: flag(wifiRoaming)),
-            CapabilityRow(id: "evs", title: "Кодек EVS в настройках", value: flag(evs)),
-            CapabilityRow(id: "5g", title: "Переключатель 5G", value: flag(fiveGSwitch)),
-            CapabilityRow(id: "apn", title: "APN интернета", value: apn.isEmpty ? "Не указано" : apn.joined(separator: ", ")),
-            CapabilityRow(id: "apnEdit", title: "Редактирование APN", value: flag(apnEditable)),
-            CapabilityRow(id: "wifiName", title: "Подпись сети Wi-Fi", value: string(wifiName)),
-            CapabilityRow(id: "activation", title: "Активация iMessage / FaceTime", value: registration.isEmpty ? "Не указано" : registration.joined(separator: ", ")),
-            CapabilityRow(id: "conference", title: "Сервер конференций", value: string(conference)),
-            CapabilityRow(id: "xcap", title: "Дополнительные услуги IMS (XCAP)", value: flag(xcap)),
-            CapabilityRow(id: "epdg", title: "Шлюз звонков по Wi-Fi", value: string(epdg))
+            CapabilityRow(id: "ims", title: "支持IMS", value: flag(ims)),
+            CapabilityRow(id: "volte", title: "默认 VoLTE", value: flag(volte)),
+            CapabilityRow(id: "volteSwitch", title: "VoLTE 开关", value: flag(volteSwitch)),
+            CapabilityRow(id: "wifi", title: "VoWiFi 无源确认", value: flag(wifiWithoutEntitlement)),
+            CapabilityRow(id: "priority", title: "家庭通话优先", value: priority),
+            CapabilityRow(id: "roaming", title: "漫游VoWiFi", value: flag(wifiRoaming)),
+            CapabilityRow(id: "evs", title: "设置中的 EVS 编解码器", value: flag(evs)),
+            CapabilityRow(id: "5g", title: "5G开关", value: flag(fiveGSwitch)),
+            CapabilityRow(id: "apn", title: "互联网 APN", value: apn.isEmpty ? "未注明" : apn.joined(separator: ", ")),
+            CapabilityRow(id: "apnEdit", title: "编辑 APN", value: flag(apnEditable)),
+            CapabilityRow(id: "wifiName", title: "Wi-Fi网络名称", value: string(wifiName)),
+            CapabilityRow(id: "activation", title: "激活iMessage / FaceTime", value: registration.isEmpty ? "未注明" : registration.joined(separator: ", ")),
+            CapabilityRow(id: "conference", title: "会议服务器", value: string(conference)),
+            CapabilityRow(id: "xcap", title: "IMS 附加服务 (XCAP)", value: flag(xcap)),
+            CapabilityRow(id: "epdg", title: "Wi-Fi 通话网关", value: string(epdg))
         ]
     }
 }
@@ -151,7 +151,7 @@ struct ProfileResearch {
         guard let first = settings.first else { return [] }
         return first.rows.map { row in
             let values = Set(settings.compactMap { $0.rows.first(where: { $0.id == row.id })?.value })
-            return CapabilityRow(id: row.id, title: row.title, value: values.count == 1 ? row.value : "Зависит от платы iPhone")
+            return CapabilityRow(id: row.id, title: row.title, value: values.count == 1 ? row.value : "取决于iPhone主板")
         }
     }
     func blockers(for profile: CarrierProfile, hardware: String?) -> [String] {

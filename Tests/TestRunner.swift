@@ -96,70 +96,39 @@ struct TestRunner {
 
         let resourceRoot = URL(fileURLWithPath: CommandLine.arguments[1])
         let profiles = try JSONDecoder().decode([CarrierProfile].self, from: Data(contentsOf: resourceRoot.appendingPathComponent("profiles.json")))
-        check(profiles.count > 1000, "catalog metadata populated")
+        check(profiles.count == 4, "slim catalog has China Telecom cn/mo only")
+        check(Set(profiles.map(\.identifier)) == ["com.apple.ChinaTelecom_USIM_cn", "com.apple.ChinaTelecom_USIM_mo"], "slim catalog identifiers")
         check(Set(profiles.map(\.id)).count == profiles.count, "unique package paths")
         let research = try ProfileResearch(directory: resourceRoot)
         check(research.capabilities.count == profiles.count && profiles.allSatisfy { research.capabilities[$0.path] != nil }, "every catalog variant has its own description")
-        let telia68 = profiles.first { $0.identifier == "com.apple.Telia_dk" && $0.version == "68.0" }!
-        let telia73 = profiles.first { $0.identifier == "com.apple.Telia_dk" && $0.version == "73.0" }!
-        let vodafone = profiles.first { $0.identifier == "com.apple.Vodafone_ro" && $0.version == "73.0" }!
-        let hungary = profiles.first { $0.identifier == "com.apple.Vodafone_hu" && $0.version == "73.0" }!
-        let ukraine = profiles.first { $0.identifier == "com.apple.MTS_ua" && $0.version == "73.0" }!
-        check(research.isCandidate(telia68, operator: .mts, hardware: nil), "Telia 68 candidate for MTS")
-        check(!research.isCandidate(telia73, operator: .mts, hardware: nil), "Telia newer cipher mismatch excluded")
-        check(!research.isCandidate(telia68, operator: .t2, hardware: nil), "no unsupported operator extrapolation")
-        check(!research.isCandidate(telia68, operator: .mts, hardware: "NONEXISTENT"), "wrong board excluded")
-        check(research.isCandidate(vodafone, operator: .mts, hardware: nil), "Vodafone Romania candidate for MTS")
-        check(!research.isCandidate(hungary, operator: .mts, hardware: nil), "Hungary not recommended for MTS")
-        check(research.isCandidate(hungary, operator: .beeline, hardware: nil), "Hungary candidate for Beeline")
-        check(research.isCandidate(ukraine, operator: .t2, hardware: nil) && !research.isCandidate(ukraine, operator: .mts, hardware: nil), "MTS Ukraine is not inferred as MTS Russia")
-        let future = CarrierProfile(path: vodafone.path, name: vodafone.name, identifier: vodafone.identifier, version: "99.0", supported: [], overrides: [])
-        check(!research.isCandidate(future, operator: .mts, hardware: nil), "future versions need new evidence")
-        let turkey = profiles.first { $0.identifier == "com.apple.Vodafone_tr" }!
-        let nova = profiles.first { $0.identifier == "com.apple.Nova_is" }!
-        check(!research.isCandidate(turkey, operator: .all, hardware: nil) && !research.blockers(for: turkey, hardware: nil).isEmpty, "local activation number is surfaced and excluded")
-        check(!research.isCandidate(nova, operator: .t2, hardware: nil) && !research.blockers(for: nova, hardware: nil).isEmpty, "fixed ePDG excluded from ordinary trials")
-        let unknown = profiles.first { $0.identifier == "com.apple.1and1_de" }!
-        check(!research.isCandidate(unknown, operator: .all, hardware: nil), "no reports means no automatic recommendation")
-        let missingSettings = ProfileResearch(document: research.document, capabilities: [:])
-        check(!missingSettings.isCandidate(vodafone, operator: .mts, hardware: nil), "missing metadata fails closed")
-        check(!research.rows(for: unknown, hardware: nil).isEmpty, "non-candidates still have package descriptions")
-        let sourceIDs = Set(research.document.sources.map(\.id))
-        check(research.document.rules.allSatisfy { Set($0.sourceIDs).isSubset(of: sourceIDs) && !$0.sourceIDs.isEmpty }, "all recommendations have cited sources")
-        check(research.document.rules.allSatisfy { rule in rule.versions.allSatisfy { v in profiles.contains { $0.identifier == rule.identifier && $0.version == v } } }, "research refers to real catalog versions")
-        check(ProfileSearch.matches(vodafone, query: "  МТС   73 ", research: research), "search Russian operator and version")
-        check(ProfileSearch.matches(vodafone, query: "vodafone-ro", research: research), "search punctuation normalization")
-        check(ProfileSearch.matches(vodafone, query: "Румыния", research: research), "search Russian country")
-        check(ProfileSearch.matches(ukraine, query: "теле2", research: research), "search target operator alias")
-        check(!ProfileSearch.matches(vodafone, query: "Vodafone 99", research: research), "search requires all words")
-        check(ProfileSearch.matches(vodafone, query: "   ", research: research), "empty normalized query")
+        check(research.document.rules.isEmpty && research.document.sources.isEmpty, "no research recommendations in slim variant")
+        let macau = profiles.first { $0.identifier == "com.apple.ChinaTelecom_USIM_mo" && $0.path.hasPrefix("ios2721-v53/") }!
+        check(macau.name.contains("独立5G开关"), "Macau profile labelled as SA switch")
+        check(ProfileSearch.matches(macau, query: "独立5G", research: research), "search SA switch label")
+        check(ProfileSearch.matches(macau, query: "   ", research: research), "empty normalized query")
 
         let native = try JSONDecoder().decode(NativeCatalog.self, from: Data(contentsOf: resourceRoot.appendingPathComponent("native-profiles.json")))
-        let mtsLine = device.lines[0]
-        let stock = native.profile(for: mtsLine, device: device, profiles: profiles)
-        check(stock?.identifier == "com.apple.MTS_ru", "stock resolved from SIM network, not installed donor")
-        check(ProfileSearch.matches(stock!, query: "мтс", research: research), "Russian query finds native MTS package")
-        var donorLine = SIMLine(id: mtsLine.id, name: mtsLine.name, imsi: mtsLine.imsi, iccid: mtsLine.iccid,
-            bundleID: "com.apple.Vodafone_ro", version: "73.0", mcc: "250", mnc: "01")
-        check(native.profile(for: donorLine, device: device, profiles: profiles)?.identifier == "com.apple.MTS_ru", "foreign active profile does not change stock identity")
-        donorLine.mnc = "1"
-        check(native.profile(for: donorLine, device: device, profiles: profiles)?.identifier == "com.apple.MTS_ru", "MNC leading zero normalized")
-        donorLine.mcc = ""
-        check(native.profile(for: donorLine, device: device, profiles: profiles) == nil, "missing network refuses stock guess")
-        donorLine.mcc = "250"; donorLine.mnc = "02"
-        check(native.profile(for: donorLine, device: device, profiles: profiles) == nil, "SIM identity must match claimed network")
-        let ambiguous = NativeCatalog(families: native.families, supportedSIMs: Dictionary(uniqueKeysWithValues: profiles.map { ($0.path, ["25001"]) }))
-        check(ambiguous.profile(for: mtsLine, device: device, profiles: profiles) == nil, "ambiguous stock mapping refuses reset")
+        check(native.families.count == 1 && native.families[0].products.contains("iPhone18,2"), "slim native family is iPhone 17 Pro family")
+        let ctLine = SIMLine(id: "kOne", name: "China Telecom", imsi: "460111234567890", iccid: "8986011234567890123",
+            bundleID: "com.apple.ChinaTelecom_USIM_mo", version: "73.0", mcc: "460", mnc: "11")
+        let ctDevice = DeviceSnapshot(product: "iPhone18,2", hardware: "V57AP", version: "27.2.1", build: "test", udid: "ct-device", lines: [ctLine])
+        check(native.profile(for: ctLine, device: ctDevice, profiles: profiles)?.identifier == "com.apple.ChinaTelecom_USIM_cn",
+              "stock resolved from SIM network, not installed Macau donor")
+        var noNetwork = ctLine; noNetwork.mcc = ""
+        check(native.profile(for: noNetwork, device: ctDevice, profiles: profiles) == nil, "missing network refuses stock guess")
+        let ambiguous = NativeCatalog(families: native.families, supportedSIMs: Dictionary(uniqueKeysWithValues: profiles.map { ($0.path, ["46011"]) }))
+        check(ambiguous.profile(for: ctLine, device: ctDevice, profiles: profiles) == nil, "ambiguous stock mapping refuses reset")
         for format in [PropertyListSerialization.PropertyListFormat.xml, .binary] {
-            let carrierData = try PropertyListSerialization.data(fromPropertyList: ["SupportedSIMs": ["25001"], "Untouched": ["flag": true]], format: format, options: 0)
-            let infoData = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.apple.MTS_ru"], format: .binary, options: 0)
+            let carrierData = try PropertyListSerialization.data(fromPropertyList: ["SupportedSIMs": ["46011"], "Untouched": ["flag": true]], format: format, options: 0)
+            let infoData = try PropertyListSerialization.data(fromPropertyList: ["CFBundleIdentifier": "com.apple.ChinaTelecom_USIM_cn"], format: .binary, options: 0)
             let files: [(String, Data)] = [("Info.plist", infoData), ("carrier.plist", carrierData), ("signatures/common.plist", Data([1, 2, 3]))]
-            let reset = try StockReset.files(from: files, expectedIdentifier: "com.apple.MTS_ru")
+            let reset = try StockReset.files(from: files, expectedIdentifier: "com.apple.ChinaTelecom_USIM_cn")
             let modified = try PropertyListSerialization.propertyList(from: reset[1].1, format: nil) as! [String: Any]
             check((modified["SupportedSIMs"] as? [String]) == [], "reset empties SupportedSIMs")
             check((modified["Untouched"] as? [String: Bool]) == ["flag": true] && reset[0].1 == infoData && reset[2].1 == files[2].1, "reset preserves other settings and bytes")
-            rejects("wrong reset donor identity") { _ = try StockReset.files(from: files, expectedIdentifier: "com.apple.Vodafone_ro") }
+            rejects("wrong reset donor identity") { _ = try StockReset.files(from: files, expectedIdentifier: "com.apple.ChinaTelecom_USIM_mo") }
         }
+        let mtsLine = device.lines[0]
         let restore = InstallReceipt(deviceHash: InstallReceipt.hash(device.udid), selectorHash: InstallReceipt.hash(mtsLine.selector!), targetID: "com.apple.MTS_ru", targetVersion: "", previousID: "com.apple.Vodafone_ro", previousVersion: "73.0", date: Date(), operation: "restoreStock")
         check(!restore.verified(on: device, restartConfirmed: false), "restore cannot verify before explicit restart confirmation")
         check(restore.verified(on: device, restartConfirmed: true), "stock version chosen by OS, not donor version")
@@ -182,7 +151,7 @@ struct TestRunner {
         check(!decoded.verified(on: stillForeign, restartConfirmed: true), "wrong active profile keeps installation pending")
 
         let apn = try JSONDecoder().decode([APNEntry].self, from: Data(contentsOf: resourceRoot.appendingPathComponent("apn.json")))
-        check(apn.count == 13 && apn.filter { $0.country == "Беларусь" }.count == 3, "upstream APN data")
+        check(apn.count == 1 && apn[0].country == "中国", "slim APN guide only")
 
         let testRoot = URL(fileURLWithPath: CommandLine.arguments[2])
         let storeURL = testRoot.appendingPathComponent(UUID().uuidString + ".sqlite")

@@ -5,8 +5,8 @@ enum ComparedValue: Equatable {
     var text: String {
         switch self {
         case .known(let text): return text
-        case .unknown: return "Нет данных"
-        case .ambiguous: return "Значения различаются"
+        case .unknown: return "无数据"
+        case .ambiguous: return "数值不同"
         }
     }
     var isKnown: Bool { if case .known = self { return true }; return false }
@@ -56,14 +56,14 @@ struct ProfileComparison {
             return variants.contains(where: \.isEmpty) ? [] : variants.flatMap { $0 }
         }
         let current = settings(currentCandidates), target = settings(targetCandidates)
-        func flag(_ value: Bool?) -> String? { value.map { $0 ? "Включён" : "Выключен" } }
+        func flag(_ value: Bool?) -> String? { value.map { $0 ? "已开启" : "已关闭" } }
         let fields: [(String, String, (ProfileCapabilities) -> String?)] = [
-            ("volte", "VoLTE по умолчанию", { flag($0.volte) }),
-            ("wifi", "VoWiFi: подтверждение донора", { $0.wifiWithoutEntitlement.map { $0 ? "Не требуется" : "Требуется" } }),
-            ("evs", "EVS в списке кодеков", { $0.evs.map { $0 ? "Есть" : "Нет" } }),
-            ("5g", "Переключатель 5G", { $0.fiveGSwitch.map { $0 ? "Доступен" : "Скрыт" } }),
-            ("apn", "APN интернета", { $0.apn.isEmpty ? nil : Set($0.apn).sorted().joined(separator: ", ") }),
-            ("apnEdit", "Редактирование APN", { $0.apnEditable.map { $0 ? "Разрешено" : "Запрещено" } })
+            ("volte", "默认 VoLTE", { flag($0.volte) }),
+            ("wifi", "VoWiFi: 供方确认", { $0.wifiWithoutEntitlement.map { $0 ? "不需要" : "需要" } }),
+            ("evs", "EVS在编解码器列表中", { $0.evs.map { $0 ? "有" : "否" } }),
+            ("5g", "5G开关", { $0.fiveGSwitch.map { $0 ? "可用" : "已隐藏" } }),
+            ("apn", "互联网 APN", { $0.apn.isEmpty ? nil : Set($0.apn).sorted().joined(separator: ", ") }),
+            ("apnEdit", "编辑 APN", { $0.apnEditable.map { $0 ? "已允许" : "已禁止" } })
         ]
         rows = fields.map { id, title, value in
             ProfileDifference(id: id, title: title, current: .consensus(current.map(value)), selected: .consensus(target.map(value)))

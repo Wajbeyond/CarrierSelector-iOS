@@ -39,7 +39,7 @@ enum StockReset {
               let original = files.first(where: { $0.0 == "carrier.plist" })?.1,
               var carrier = try PropertyListSerialization.propertyList(from: original, format: nil) as? [String: Any],
               carrier["SupportedSIMs"] is [String] else {
-            throw CarrierError.message("Не удалось проверить пакет штатного оператора. Сброс не отправлен.")
+            throw CarrierError.message("无法验证默认运营商安装包。未发送重置。")
         }
         carrier["SupportedSIMs"] = [String]()
         let data = try PropertyListSerialization.data(fromPropertyList: carrier,
