@@ -56,7 +56,7 @@ extension TestRunner {
         check(parse("<NEIKEv2Transport> UDP 192.0.2.1:500 -> 198.51.100.2:4500").first?.value == "198.51.100.2", "ePDG destination only")
         check(parse("<NEIKEv2Transport> UDP NAT-T 192.0.2.1:500 -> [2001:db8::1]:4500").first?.value == "2001:db8::1", "IPv6 ePDG")
         check(parse("<NEIKEv2Transport> UDP a -> phone+79991234567:500").isEmpty, "unvalidated endpoint discarded")
-        check(parse("NEIKEv2ErrorDomain Code=24 \"private phone +79991234567\"").first?.value == "代码 4", "IKE error text is not retained")
+        check(parse("NEIKEv2ErrorDomain Code=24 \"private phone +79991234567\"").first?.value == "代码 24", "IKE error text is not retained")
         check(parse("NEIKEv2ErrorDomain Code=79991234567").isEmpty, "oversized error code discarded")
         check(parse("IKEv2IKESA[private] state Connecting -> Established").first?.value == "Connecting → Established", "IKE state excludes identifier")
 
