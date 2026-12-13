@@ -36,7 +36,7 @@ final class PairingBackground {
             let id = prefix + UUID().uuidString
             requestID = id
             onLaunch = launch
-            let request = BGContinuedProcessingTaskRequest(identifier: id, title: "Сопряжение CarrierSelector", subtitle: "Подготовка")
+            let request = BGContinuedProcessingTaskRequest(identifier: id, title: "CarrierSelector配对", subtitle: "准备")
             request.strategy = .fail
             do {
                 try BGTaskScheduler.shared.submit(request)
@@ -56,12 +56,12 @@ final class PairingBackground {
     }
     func progress(_ completed: Int64, subtitle: String) {
         task?.progress.completedUnitCount = completed
-        task?.updateTitle("Сопряжение CarrierSelector", subtitle: subtitle)
+        task?.updateTitle("CarrierSelector配对", subtitle: subtitle)
     }
     func end(success: Bool) {
         if let task {
             if success { task.progress.completedUnitCount = 4 }
-            task.updateTitle("Сопряжение CarrierSelector", subtitle: success ? "Pairing сохранён" : "Сопряжение остановлено")
+            task.updateTitle("CarrierSelector配对", subtitle: success ? "Pairing 已保存" : "配对已停止")
             task.setTaskCompleted(success: success)
         }
         task = nil

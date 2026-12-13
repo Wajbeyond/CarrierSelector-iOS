@@ -5,7 +5,7 @@ final class DiagnosticsModel: ObservableObject {
     @Published private(set) var mode = DiagnosticMode.registration
     @Published private(set) var running = false
     @Published private(set) var stopping = false
-    @Published private(set) var phase = "Готово к проверке"
+    @Published private(set) var phase = "可开始验证"
     @Published private(set) var readings: [String: DiagnosticReading] = [:]
     @Published private(set) var stats = DiagnosticStreamStats()
     @Published private(set) var started: Date?
@@ -21,10 +21,10 @@ final class DiagnosticsModel: ObservableObject {
         let token = DiagnosticSession()
         session = token; running = true; stopping = false; error = nil
         readings = [:]; stats = DiagnosticStreamStats(); started = nil; ended = nil; profiles = [:]; deviceDescription = nil
-        phase = "Подключение к iPhone…"
-        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Диагностика связи") { [weak self] in
+        phase = "正在连接 iPhone…"
+        backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "通信诊断") { [weak self] in
             DispatchQueue.main.async {
-                self?.stop(message: "iOS ограничила фоновую работу. Вернитесь в приложение для новой проверки.")
+                self?.stop(message: "iOS 限制了后台运行。请返回应用重新验证。")
             }
         }
         return token
@@ -33,15 +33,15 @@ final class DiagnosticsModel: ObservableObject {
         guard session === token else { return }
         deviceDescription = "\(snapshot.product) · iOS \(snapshot.version)"
         profiles = Dictionary(uniqueKeysWithValues: snapshot.lines.map { ($0.id, "\($0.bundleID.replacingOccurrences(of: "com.apple.", with: "")) · \($0.version)") })
-        phase = "Подключение диагностики…"
+        phase = "正在连接诊断…"
     }
     func collecting(token: DiagnosticSession) {
         guard session === token else { return }
-        if started == nil { started = Date() }; phase = stopping ? "Остановка…" : "Получение данных…"
+        if started == nil { started = Date() }; phase = stopping ? "正在停止…" : "获取数据…"
     }
     func reconnecting(token: DiagnosticSession) {
         guard session === token, !stopping else { return }
-        phase = "Восстановление соединения…"
+        phase = "正在恢复连接…"
     }
     func update(_ values: [DiagnosticReading], stats: DiagnosticStreamStats, token: DiagnosticSession) {
         guard session === token else { return }
@@ -50,7 +50,7 @@ final class DiagnosticsModel: ObservableObject {
         }
         self.stats = stats
     }
-    func stop(message: String = "Остановка…") {
+    func stop(message: String = "正在停止…") {
         guard running else { return }
         stopping = true; phase = message; session?.stop()
     }
@@ -58,19 +58,19 @@ final class DiagnosticsModel: ObservableObject {
         guard session === token else { return }
         self.error = error?.localizedDescription
         running = false; stopping = false; ended = Date()
-        phase = error != nil ? "Соединение прервано" : stats.explanation
+        phase = error != nil ? "连接已中断" : stats.explanation
         session = nil
         if backgroundTask != .invalid { UIApplication.shared.endBackgroundTask(backgroundTask); backgroundTask = .invalid }
     }
     var report: String {
         ["CarrierSelector " + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""),
-         deviceDescription ?? "Устройство не прочитано", phase,
-         "Всего событий: \(stats.total)", "CommCenter: \(stats.commCenter)",
-         "Скрытые значения: \(stats.redacted)", "Распознано событий: \(stats.parsed)",
-         "Без корректной даты: \(stats.invalidTimestamps)", "Режим: \(mode.rawValue)",
-         "Переподключений: \(stats.reconnectAttempts)",
-         "Поля: " + Set(readings.values.map { $0.metric.rawValue }).sorted().joined(separator: ", "),
-         "Состояние полей (упоминаний / скрыто / распознано):",
+         deviceDescription ?? "未读取设备", phase,
+         "事件总数：\(stats.total)", "CommCenter: \(stats.commCenter)",
+         "隐藏值：\(stats.redacted)", "已识别事件：\(stats.parsed)",
+         "日期无效：\(stats.invalidTimestamps)", "模式：\(mode.rawValue)",
+         "重连次数：\(stats.reconnectAttempts)",
+         "字段：" + Set(readings.values.map { $0.metric.rawValue }).sorted().joined(separator: ", "),
+         "字段状态 (提及 / 隐藏 / 已识别):",
          DiagnosticMetric.allCases.map { metric in
              let value = stats.coverage[metric] ?? DiagnosticFieldCoverage()
              return "\(metric.rawValue): \(value.seen) / \(value.redacted) / \(value.decoded)"

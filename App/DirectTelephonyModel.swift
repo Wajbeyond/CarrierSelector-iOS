@@ -9,7 +9,7 @@ final class DirectTelephonyModel: ObservableObject {
     @Published private(set) var readings: [DirectTelephonyReading] = []
     @Published private(set) var running = false
     @Published private(set) var waitingForCall = false
-    @Published private(set) var phase = "Готово к проверке"
+    @Published private(set) var phase = "可开始验证"
     private let worker = DispatchQueue(label: "CarrierSelector.direct-telephony", qos: .utility)
     private var cancellation: DirectTelephonyCancellation?
     private var request: UUID?
@@ -42,7 +42,7 @@ final class DirectTelephonyModel: ObservableObject {
         guard active, request == nil else { return }
         let id = UUID(), token = DirectTelephonyCancellation()
         request = id; cancellation = token; expired = false
-        readings = []; running = true; waitingForCall = true; phase = "Чтение состояния…"
+        readings = []; running = true; waitingForCall = true; phase = "读取状态…"
         let collect = self.collect
         worker.async { [weak self] in
             collect({ !token.isCancelled }, { raw in
@@ -60,13 +60,13 @@ final class DirectTelephonyModel: ObservableObject {
                     if !self.expired { self.refresh() }
                     return
                 }
-                self.phase = self.readings.contains { $0.status == .value } ? "Состояние обновлено" : "iOS не вернула показатели"
+                self.phase = self.readings.contains { $0.status == .value } ? "状态已更新" : "iOS未返回指标"
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + timeout) { [weak self] in
             guard let self, self.active, self.request == id, !token.isCancelled else { return }
             token.cancel(); self.expired = true; self.running = false
-            self.phase = "iOS не завершила запрос. Полученные значения сохранены."
+            self.phase = "iOS未完成请求。已保存收到的值。"
         }
     }
     var report: String {
@@ -75,7 +75,7 @@ final class DirectTelephonyModel: ObservableObject {
         #else
         let system = ProcessInfo.processInfo.operatingSystemVersionString
         #endif
-        return ["Прямые запросы CoreTelephony", system, phase,
+        return ["CoreTelephony直接查询", system, phase,
                 readings.map(\.reportLine).joined(separator: "\n")].joined(separator: "\n")
     }
     deinit { cancellation?.cancel(); timer?.invalidate() }

@@ -6,7 +6,7 @@ import Network
 /// Public iOS information. It does not depend on pairing or on debug log messages.
 final class LiveNetworkModel: ObservableObject {
     @Published private(set) var radio = RadioSnapshot.make(services: [:], dataService: nil)
-    @Published private(set) var route = "Определяется…"
+    @Published private(set) var route = "正在确定…"
     @Published private(set) var updated: Date?
     private let telephony = CTTelephonyNetworkInfo()
     private var monitor: NWPathMonitor?
@@ -22,11 +22,11 @@ final class LiveNetworkModel: ObservableObject {
         self.monitor = monitor
         monitor.pathUpdateHandler = { [weak self] path in
             let route: String
-            if path.status != .satisfied { route = "Нет доступного маршрута" }
+            if path.status != .satisfied { route = "无可用路由" }
             else if path.usesInterfaceType(.wifi) { route = "Wi-Fi" }
-            else if path.usesInterfaceType(.cellular) { route = "Сотовая сеть" }
+            else if path.usesInterfaceType(.cellular) { route = "蜂窝网络" }
             else if path.usesInterfaceType(.wiredEthernet) { route = "Ethernet" }
-            else { route = "VPN / другое подключение" }
+            else { route = "VPN / 其他连接" }
             DispatchQueue.main.async {
                 guard let self, self.generation == current, self.monitor != nil else { return }
                 self.route = route

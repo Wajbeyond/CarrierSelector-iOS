@@ -40,14 +40,14 @@ enum PairingHost {
             if let serviceID { idevice_string_free(serviceID) }
             if let txtBytes { idevice_data_free(txtBytes, txtCount) }
         }
-        try DeviceTransport.check(prepareError, operation: "Создание pairing")
+        try DeviceTransport.check(prepareError, operation: "创建 pairing")
         guard let host, let serviceID, let txtBytes,
               let txt = try PropertyListSerialization.propertyList(from: Data(bytes: txtBytes, count: Int(txtCount)), format: nil) as? [String: String] else {
-            throw CarrierError.message("Не удалось подготовить службу сопряжения.")
+            throw CarrierError.message("无法准备配对服务。")
         }
 
         let listener = socket(AF_INET, SOCK_STREAM, 0)
-        guard listener >= 0 else { throw CarrierError.message("Не удалось открыть локальное соединение.") }
+        guard listener >= 0 else { throw CarrierError.message("无法打开本地连接。") }
         defer { Darwin.close(listener) }
         let listenerInterrupt = try session.registerInterrupt { _ = shutdown(listener, SHUT_RDWR) }
         defer { session.unregisterInterrupt(listenerInterrupt) }
@@ -59,12 +59,12 @@ enum PairingHost {
         let bound = withUnsafePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(listener, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
-        guard bound == 0, listen(listener, 1) == 0 else { throw CarrierError.message("Не удалось запустить службу сопряжения.") }
+        guard bound == 0, listen(listener, 1) == 0 else { throw CarrierError.message("无法启动配对服务。") }
         var addressSize = socklen_t(MemoryLayout<sockaddr_in>.size)
         let readAddress = withUnsafeMutablePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(listener, $0, &addressSize) }
         }
-        guard readAddress == 0 else { throw CarrierError.message("Не удалось определить порт сопряжения.") }
+        guard readAddress == 0 else { throw CarrierError.message("无法确定配对端口。") }
         try session.check()
         ready(PairingAdvertisement(serviceID: String(cString: serviceID), port: Int32(UInt16(bigEndian: address.sin_port)),
                                    txt: txt.mapValues { Data($0.utf8) }))
@@ -74,12 +74,12 @@ enum PairingHost {
             var descriptor = pollfd(fd: listener, events: Int16(POLLIN), revents: 0)
             let result = poll(&descriptor, 1, 250)
             if result < 0 && errno == EINTR { continue }
-            guard result >= 0 else { throw CarrierError.message("Служба сопряжения остановилась.") }
+            guard result >= 0 else { throw CarrierError.message("配对服务已停止。") }
             if result == 0 { continue }
             try session.check()
-            guard descriptor.revents & Int16(POLLIN) != 0 else { throw CarrierError.message("Локальное соединение было закрыто.") }
+            guard descriptor.revents & Int16(POLLIN) != 0 else { throw CarrierError.message("本地连接已关闭。") }
             connected = accept(listener, nil, nil)
-            if connected < 0 && errno != EINTR { throw CarrierError.message("Не удалось принять соединение от iPhone.") }
+            if connected < 0 && errno != EINTR { throw CarrierError.message("无法接受 iPhone 的连接。") }
         }
         let client = connected
         defer { Darwin.close(client) }
@@ -101,17 +101,17 @@ enum PairingHost {
             if let peer { rppairing_peer_device_free(peer) }
         }
         try session.check()
-        try DeviceTransport.check(error, operation: "Подтверждение pairing")
+        try DeviceTransport.check(error, operation: "确认 pairing")
         guard let pairing, let peer, let udid = peer.pointee.udid, !String(cString: udid).isEmpty else {
-            throw CarrierError.message("Сопряжение не вернуло идентификатор устройства.")
+            throw CarrierError.message("配对未返回设备标识。")
         }
         var bytes: UnsafeMutablePointer<UInt8>?
         var count: UInt = 0
-        try DeviceTransport.check(rp_pairing_file_to_bytes(pairing, &bytes, &count), operation: "Подготовка ключей")
-        guard let bytes else { throw CarrierError.message("Нет ключей для сохранения.") }
+        try DeviceTransport.check(rp_pairing_file_to_bytes(pairing, &bytes, &count), operation: "准备密钥")
+        guard let bytes else { throw CarrierError.message("无可保存的密钥。") }
         defer { idevice_data_free(bytes, count) }
         guard var plist = try PropertyListSerialization.propertyList(from: Data(bytes: bytes, count: Int(count)), format: nil) as? [String: Any] else {
-            throw CarrierError.message("Некорректный результат сопряжения.")
+            throw CarrierError.message("配对结果无效。")
         }
         // idevice ignores these additional fields when reading its own pairing record.
         // Keep the host identity for future re-advertisement; it must not be regenerated.

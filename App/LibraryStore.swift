@@ -37,7 +37,7 @@ final class LibraryStore: ObservableObject {
         container.persistentStoreDescriptions = [description]
         if !inMemory {
             do { try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true) }
-            catch { errorMessage = "Хранилище недоступно: \(error.localizedDescription)"; return }
+            catch { errorMessage = "存储不可用：\(error.localizedDescription)"; return }
         }
         container.viewContext.mergePolicy = NSMergeByPropertyObjectTrumpMergePolicy
         container.viewContext.automaticallyMergesChangesFromParent = true
@@ -45,7 +45,7 @@ final class LibraryStore: ObservableObject {
         container.loadPersistentStores { [weak self] _, error in
             Task { @MainActor in
                 guard let self else { return }
-                if let error { self.errorMessage = "История и избранное недоступны: \(error.localizedDescription)"; return }
+                if let error { self.errorMessage = "历史与收藏不可用：\(error.localizedDescription)"; return }
                 self.ready = true
                 self.reload()
                 let events = self.queuedEvents
@@ -68,7 +68,7 @@ final class LibraryStore: ObservableObject {
             try context.save()
             errorMessage = nil
             reload()
-        } catch { context.rollback(); errorMessage = "Не удалось сохранить избранное: \(error.localizedDescription)" }
+        } catch { context.rollback(); errorMessage = "无法保存收藏：\(error.localizedDescription)" }
     }
     func record(_ event: OperationEvent) {
         guard ready else { queuedEvents.append(event); return }
@@ -82,7 +82,7 @@ final class LibraryStore: ObservableObject {
         object.setValue(event.context?.simLabel, forKey: "simLabel")
         object.setValue(event.context.flatMap { try? JSONEncoder().encode($0) }, forKey: "contextData")
         do { try context.save(); reload() }
-        catch { context.rollback(); errorMessage = "Не удалось сохранить историю: \(error.localizedDescription)" }
+        catch { context.rollback(); errorMessage = "无法保存历史：\(error.localizedDescription)" }
     }
     func filterHistory(_ key: String?) {
         historyFilter = key
@@ -100,7 +100,7 @@ final class LibraryStore: ObservableObject {
             var labels: [String: String] = [:]
             for row in grouped {
                 if let key = row["simKey"] as? String, let label = row["simLabel"] as? String {
-                    if labels[key] == nil || labels[key] == "SIM предыдущей операции" { labels[key] = label }
+                    if labels[key] == nil || labels[key] == "上一操作的SIM" { labels[key] = label }
                 }
             }
             historySIMs = labels.map { HistorySIM(id: $0.key, label: $0.value) }.sorted { $0.id < $1.id }
@@ -116,6 +116,6 @@ final class LibraryStore: ObservableObject {
                 let context = ($0.value(forKey: "contextData") as? Data).flatMap { try? JSONDecoder().decode(OperationContext.self, from: $0) }
                 return OperationEvent(id: id, title: title, detail: detail, date: date, context: context)
             }
-        } catch { errorMessage = "Не удалось прочитать историю: \(error.localizedDescription)" }
+        } catch { errorMessage = "无法读取历史：\(error.localizedDescription)" }
     }
 }

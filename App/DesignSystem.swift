@@ -58,10 +58,10 @@ struct OverviewHero: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("CarrierSelector").font(.title2.bold())
-                    Text("Профили операторов").font(.subheadline).foregroundStyle(.secondary)
+                    Text("运营商配置文件").font(.subheadline).foregroundStyle(.secondary)
                 }.fixedSize(horizontal: false, vertical: true)
             }
-            Label(device != nil ? "Данные iPhone получены" : hasPairing ? "Pairing сохранён" : "Начните с подключения",
+            Label(device != nil ? "已获取iPhone数据" : hasPairing ? "Pairing 已保存" : "从连接开始",
                   systemImage: device != nil ? "checkmark.circle" : "link")
                 .font(.subheadline).foregroundStyle(.secondary)
         }
@@ -102,7 +102,7 @@ struct ProfileCatalogRow: View {
                 }
             }
             Spacer(minLength: 0)
-            if favorite { Image(systemName: "star.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel("В избранном") }
+            if favorite { Image(systemName: "star.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel("已收藏") }
         }.padding(.vertical, 8)
     }
 }
@@ -111,8 +111,8 @@ struct CreditsSection: View {
     var body: some View {
         Section {
             VStack(alignment: .leading, spacing: 4) {
-                credit("GitHub · dreamw0rk", subtitle: "Автор iOS-приложения", url: "https://github.com/dreamw0rk")
-                credit("yvl86 · 4PDA", subtitle: "Автор исходного CarrierSelector", url: "https://4pda.to/forum/index.php?showuser=4294738")
+                credit("GitHub · dreamw0rk", subtitle: "iOS应用作者", url: "https://github.com/dreamw0rk")
+                credit("yvl86 · 4PDA", subtitle: "原版CarrierSelector作者", url: "https://4pda.to/forum/index.php?showuser=4294738")
             }.padding(.vertical, 8)
         }.listRowBackground(Color.clear)
     }

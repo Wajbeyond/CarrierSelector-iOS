@@ -11,11 +11,8 @@ struct CarrierSelectorApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TabView(selection: $model.selectedTab) {
-                InstallationScreen().id(model.installationNavigationID).tabItem { Label("Установка", systemImage: "simcard") }.tag(AppTab.installation)
-                ProfilesScreen().id(model.profilesNavigationID).tabItem { Label("Профили", systemImage: "square.grid.2x2") }.tag(AppTab.profiles)
-                GuideScreen().tabItem { Label("Помощь", systemImage: "questionmark.circle") }.tag(AppTab.help)
-            }
+            // Slim single-page variant: installation flow only.
+            InstallationScreen().id(model.installationNavigationID)
             .tint(CarrierStyle.accent)
             .environmentObject(model)
             .environmentObject(library)
