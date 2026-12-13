@@ -45,13 +45,13 @@ def main(path):
         assert model_versions["NSManagedObjectModel_CurrentVersionName"] == "LibraryV2", "Wrong current Core Data model"
         for dependency in ("CarrierSelector", "idevice", "ZIPFoundation", "CarrierSIM"):
             assert archive.read(prefix + dependency + "-LICENSE.txt").strip(), "Missing dependency license"
-        assert len(json.loads(archive.read(prefix + "apn.json"))) == 13
+        assert len(json.loads(archive.read(prefix + "apn.json"))) == 1
         profiles = json.loads(archive.read(prefix + "profiles.json"))
-        assert len(profiles) > 1000
+        assert len(profiles) == 4
         capabilities = json.loads(archive.read(prefix + "profile-capabilities.json"))
         assert set(capabilities) == {p['path'] for p in profiles}, "Missing profile descriptions"
         research = json.loads(archive.read(prefix + "russia-research.json"))
-        assert research['rules'] and research['sources'], "Missing Russia trial evidence"
+        assert research == {"sources": [], "rules": []}, "Slim build must not ship Russia trial data"
         native = json.loads(archive.read(prefix + "native-profiles.json"))
         assert native['families'] and set(native['supportedSIMs']) == {p['path'] for p in profiles}, "Missing stock profile mapping"
         assert json.loads(archive.read(prefix + "models.json")), "Missing supported models"
